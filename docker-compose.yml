@@ -1,0 +1,462 @@
+version: '3.8'
+
+# 共通設定（ルータ用）
+x-router-common: &router-common
+  build:
+    context: ./router
+    dockerfile: Dockerfile
+  cap_add:
+    - NET_ADMIN
+  sysctls:
+    - net.ipv6.conf.all.disable_ipv6=0
+    - net.ipv6.conf.all.forwarding=1
+  privileged: true
+
+services:
+  # ルータ R1（外部接続用macvlan）
+  r1:
+    build:
+      context: ./router
+      dockerfile: Dockerfile_r1
+    container_name: ospf-r1
+    hostname: r1
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      - net.ipv6.conf.all.disable_ipv6=0
+      - net.ipv6.conf.all.forwarding=1
+    privileged: true
+    volumes:
+      - ./router/frr/r1_frr.conf:/etc/frr/frr.conf:ro
+    networks:
+      external-upf:
+        ipv6_address: "fd00:1::12"
+      r1_r2:
+        ipv6_address: fd01:1::11
+      r1_r3:
+        ipv6_address: fd01:16::11
+
+  # ルータ R2
+  r2:
+    <<: *router-common
+    container_name: ospf-r2
+    hostname: r2
+    volumes:
+      - ./router/frr/r2_frr.conf:/etc/frr/frr.conf:ro
+    networks:
+      r1_r2:
+        ipv6_address: fd01:1::12
+      r2_r4:
+        ipv6_address: fd01:2::11
+      r2_r5:
+        ipv6_address: fd01:4::11
+
+  # ルータ R3
+  r3:
+    <<: *router-common
+    container_name: ospf-r3
+    hostname: r3
+    volumes:
+      - ./router/frr/r3_frr.conf:/etc/frr/frr.conf:ro
+    networks:
+      r1_r3:
+        ipv6_address: fd01:16::12
+      r3_r5:
+        ipv6_address: fd01:17::11
+      r3_r6:
+        ipv6_address: fd01:15::11
+
+  # ルータ R4
+  r4:
+    <<: *router-common
+    container_name: ospf-r4
+    hostname: r4
+    volumes:
+      - ./router/frr/r4_frr.conf:/etc/frr/frr.conf:ro
+    networks:
+      r2_r4:
+        ipv6_address: fd01:2::12
+      r4_r7:
+        ipv6_address: fd01:3::11
+      r4_r8:
+        ipv6_address: fd01:6::11
+
+  # ルータ R5
+  r5:
+    <<: *router-common
+    container_name: ospf-r5
+    hostname: r5
+    volumes:
+      - ./router/frr/r5_frr.conf:/etc/frr/frr.conf:ro
+    networks:
+      r2_r5:
+        ipv6_address: fd01:4::12
+      r3_r5:
+        ipv6_address: fd01:17::12
+      r5_r8:
+        ipv6_address: fd01:5::11
+      r5_r9:
+        ipv6_address: fd01:12::11
+
+  # ルータ R6
+  r6:
+    <<: *router-common
+    container_name: ospf-r6
+    hostname: r6
+    volumes:
+      - ./router/frr/r6_frr.conf:/etc/frr/frr.conf:ro
+    networks:
+      r3_r6:
+        ipv6_address: fd01:15::12
+      r6_r9:
+        ipv6_address: fd01:18::11
+      r6_r10:
+        ipv6_address: fd01:14::11
+
+  # ルータ R7
+  r7:
+    <<: *router-common
+    container_name: ospf-r7
+    hostname: r7
+    volumes:
+      - ./router/frr/r7_frr.conf:/etc/frr/frr.conf:ro
+    networks:
+      r4_r7:
+        ipv6_address: fd01:3::12
+      r7_r11:
+        ipv6_address: fd01:8::11
+
+  # ルータ R8
+  r8:
+    <<: *router-common
+    container_name: ospf-r8
+    hostname: r8
+    volumes:
+      - ./router/frr/r8_frr.conf:/etc/frr/frr.conf:ro
+    networks:
+      r4_r8:
+        ipv6_address: fd01:6::12
+      r5_r8:
+        ipv6_address: fd01:5::12
+      r8_r11:
+        ipv6_address: fd01:7::11
+      r8_r12:
+        ipv6_address: fd01:b::11
+
+  # ルータ R9
+  r9:
+    <<: *router-common
+    container_name: ospf-r9
+    hostname: r9
+    volumes:
+      - ./router/frr/r9_frr.conf:/etc/frr/frr.conf:ro
+    networks:
+      r5_r9:
+        ipv6_address: fd01:12::12
+      r6_r9:
+        ipv6_address: fd01:18::12
+      r9_r12:
+        ipv6_address: fd01:11::11
+      r9_r13:
+        ipv6_address: fd01:10::11
+
+  # ルータ R10
+  r10:
+    <<: *router-common
+    container_name: ospf-r10
+    hostname: r10
+    volumes:
+      - ./router/frr/r10_frr.conf:/etc/frr/frr.conf:ro
+    networks:
+      r6_r10:
+        ipv6_address: fd01:14::12
+      r10_r13:
+        ipv6_address: fd01:13::11
+
+  # ルータ R11
+  r11:
+    <<: *router-common
+    container_name: ospf-r11
+    hostname: r11
+    volumes:
+      - ./router/frr/r11_frr.conf:/etc/frr/frr.conf:ro
+    networks:
+      r7_r11:
+        ipv6_address: fd01:8::12
+      r8_r11:
+        ipv6_address: fd01:7::12
+      r11_r14:
+        ipv6_address: fd01:9::11
+
+  # ルータ R12
+  r12:
+    <<: *router-common
+    container_name: ospf-r12
+    hostname: r12
+    volumes:
+      - ./router/frr/r12_frr.conf:/etc/frr/frr.conf:ro
+    networks:
+      r8_r12:
+        ipv6_address: fd01:b::12
+      r9_r12:
+        ipv6_address: fd01:11::12
+      r12_r14:
+        ipv6_address: fd01:c::11
+      r12_r15:
+        ipv6_address: fd01:d::11
+
+  # ルータ R13
+  r13:
+    <<: *router-common
+    container_name: ospf-r13
+    hostname: r13
+    volumes:
+      - ./router/frr/r13_frr.conf:/etc/frr/frr.conf:ro
+    networks:
+      r9_r13:
+        ipv6_address: fd01:10::12
+      r10_r13:
+        ipv6_address: fd01:13::12
+      r13_r15:
+        ipv6_address: fd01:f::11
+
+  # ルータ R14
+  r14:
+    <<: *router-common
+    container_name: ospf-r14
+    hostname: r14
+    volumes:
+      - ./router/frr/r14_frr.conf:/etc/frr/frr.conf:ro
+    networks:
+      r11_r14:
+        ipv6_address: fd01:9::12
+      r12_r14:
+        ipv6_address: fd01:c::12
+      r14_r16:
+        ipv6_address: fd01:a::11
+
+  # ルータ R15
+  r15:
+    <<: *router-common
+    container_name: ospf-r15
+    hostname: r15
+    volumes:
+      - ./router/frr/r15_frr.conf:/etc/frr/frr.conf:ro
+    networks:
+      r12_r15:
+        ipv6_address: fd01:d::12
+      r13_r15:
+        ipv6_address: fd01:f::12
+      r15_r16:
+        ipv6_address: fd01:e::11
+
+  # ルータ R16（外部接続用macvlan）
+  r16:
+    build:
+      context: ./router
+      dockerfile: Dockerfile_r16
+    container_name: ospf-r16
+    hostname: r16
+    cap_add:
+      - NET_ADMIN
+    sysctls:
+      - net.ipv6.conf.all.disable_ipv6=0
+      - net.ipv6.conf.all.forwarding=1
+    privileged: true
+    volumes:
+      - ./router/frr/r16_frr.conf:/etc/frr/frr.conf:ro
+    networks:
+      r14_r16:
+        ipv6_address: fd01:a::12
+      r15_r16:
+        ipv6_address: fd01:e::12
+      external-server:
+        ipv6_address: "fd03:1::11"
+
+# ネットワーク定義
+networks:
+  external-upf:
+    driver: macvlan
+    driver_opts:
+      parent: enp2s0f1
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: "fd00:1::/64"
+
+  r1_r2:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd01:1::/64
+
+  r1_r3:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd01:16::/64
+
+  r2_r4:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd01:2::/64
+
+  r2_r5:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd01:4::/64
+
+  r3_r5:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd01:17::/64
+
+  r3_r6:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd01:15::/64
+
+  r4_r7:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd01:3::/64
+
+  r4_r8:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd01:6::/64
+
+  r5_r8:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd01:5::/64
+
+  r5_r9:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd01:12::/64
+
+  r6_r9:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd01:18::/64
+
+  r6_r10:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd01:14::/64
+
+  r7_r11:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd01:8::/64
+
+  r8_r11:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd01:7::/64
+
+  r8_r12:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd01:b::/64
+
+  r9_r12:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd01:11::/64
+
+  r9_r13:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd01:10::/64
+
+  r10_r13:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd01:13::/64
+
+  r11_r14:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd01:9::/64
+
+  r12_r14:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd01:c::/64
+
+  r12_r15:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd01:d::/64
+
+  r13_r15:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd01:f::/64
+
+  r14_r16:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd01:a::/64
+
+  r15_r16:
+    driver: bridge
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: fd01:e::/64
+
+  external-server:
+    driver: macvlan
+    driver_opts:
+      parent: enp2s0f0
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: "fd03:1::/64"
